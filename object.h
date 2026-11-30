@@ -20,6 +20,7 @@
 
 #define MAX_OBJECTS 10
 #define MAX_BUMPS   10
+#define MAX_PLOT_POINTS 200
 
 // Known object widths (cm)
 #define WIDTH_LARGEST_CM   6.8
@@ -45,6 +46,14 @@
 #define BUMP_SEARCH_MM    150   // object this close to the bumper = the one we hit
 #define BUMP_MATCH_MM      80   // same spot as a remembered bump = bumped object
 
+// One scan point to plot (same values the scan array holds)
+typedef struct
+{
+    int angle;       // degrees, in the heading the scan started at (can be <0 or >180 after a rescan)
+    float ping_cm;
+    float ir_cm;
+} ScanPoint_t;
+
 // ---- classification (replaces the versions in sensor.c) ----
 ObjectClass_t classify_object(float width);
 void classify_all_objects(Object_t objects[], int count);
@@ -52,9 +61,14 @@ const char *object_class_name(ObjectClass_t c);
 
 // ---- scanning ----
 // Full 0-180 scan -> classified objects, with cut-off objects rescanned.
-// Sends STARTSCAN, the scan points, ENDSCAN, then OBJECT/CLASS/SURVIVOR lines.
-// Returns the object count. Angles in list[] are in the heading the scan started at.
+// Prints nothing. Returns the object count. Angles in list[] are in the
+// heading the scan started at.
 int collect_objects(oi_t *oi, cyBOT_Scan_t *scan_data, Object_t list[]);
+
+// Points to plot from the latest collect_objects(): the first scan minus the
+// cut-off objects' angles, plus the rescanned points for those angles, so no
+// angle appears twice. Sets *points and returns how many there are.
+int get_plot_points(ScanPoint_t **points);
 
 // 1 if the object starts at the 0 edge or ends at the 180 edge of the scan
 int object_touches_edge(const Object_t *o);
@@ -71,10 +85,11 @@ int find_in_path(Object_t list[], int n, float tx, float ty, int skip_id);
 int path_blocker(Object_t list[], int n, int target);
 
 // ---- bumps ----
-// Call when a bump sensor fired. Works out which object was hit, marks it,
-// remembers where it is (so later scans flag it too) and reports it.
+// Call when a bump sensor fired. Works out which object was hit, marks it and
+// remembers where it is (so later scans flag it too). Returns the index of the
+// object hit (its world_x / world_y are the bump location) or -1.
 // target = the object being driven toward, or -1.
-void remember_bump(Object_t list[], int n, int target, int bumped_left, int bumped_right);
+int remember_bump(Object_t list[], int n, int target, int bumped_left, int bumped_right);
 
 // Flag objects in a new scan that sit where an earlier bump happened
 void apply_bump_memory(Object_t list[], int n);
