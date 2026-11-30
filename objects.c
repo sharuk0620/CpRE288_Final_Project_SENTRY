@@ -7,7 +7,6 @@
 #include <math.h>
 
 #include "movement.h"   // pos_x, pos_y, pos_angle, turn_clockwise/counterclockwise
-#include "report.h"
 #include "servo.h"
 
 #define PI 3.14159
@@ -15,6 +14,10 @@
 static float bump_x[MAX_BUMPS];   // remembered bump locations (world mm)
 static float bump_y[MAX_BUMPS];
 static int bump_count = 0;
+
+// Points to plot for the latest collect_objects() call (see get_plot_points)
+static ScanPoint_t plot_points[MAX_PLOT_POINTS];
+static int plot_count = 0;
 
 // ---------------------------------------------------------------- classify
 
@@ -125,15 +128,19 @@ static void held_range(const Object_t *o, int *lo, int *hi)
     }
 }
 
-static void send_point(int out_angle, int array_index)
+static void add_point(int out_angle, int array_index)
 {
-    report_scan_point(out_angle,
-                      scan_sensor_data_array[array_index].sound_dist,
-                      scan_sensor_data_array[array_index].IR_raw_val);
+    if (plot_count < MAX_PLOT_POINTS)
+    {
+        plot_points[plot_count].angle = out_angle;
+        plot_points[plot_count].ping_cm = scan_sensor_data_array[array_index].sound_dist;
+        plot_points[plot_count].ir_cm = scan_sensor_data_array[array_index].IR_raw_val;
+        plot_count++;
+    }
 }
 
-// First scan: send every point EXCEPT those of cut-off objects
-static void send_first_scan(Object_t list[], int n)
+// First scan: keep every point EXCEPT those of cut-off objects
+static void add_first_scan(Object_t list[], int n)
 {
     int a, i, skip, lo, hi;
 
@@ -153,7 +160,7 @@ static void send_first_scan(Object_t list[], int n)
         }
         if (!skip)
         {
-            send_point(a, a / 2);   // the array starts at the scan's start angle (0)
+            add_point(a, a / 2);   // the array starts at the scan's start angle (0)
         }
     }
 }
@@ -174,7 +181,7 @@ static void rescan_turn(oi_t *oi, int deg)
 // ---------------------------------------------------------------- rescan
 
 // Turn to face a cut-off object, scan only a narrow window around it, turn
-// back to the starting heading, fix the object's numbers and send the points
+// back to the starting heading, fix the object's numbers and add the points
 // that were held back from the first plot.
 static void rescan_object(oi_t *oi, cyBOT_Scan_t *scan_data, Object_t *obj, int heading)
 {
@@ -211,18 +218,17 @@ static void rescan_object(oi_t *oi, cyBOT_Scan_t *scan_data, Object_t *obj, int 
 
     rescan_turn(oi, -turn);   // back to the starting heading
 
-    // Send the held-back points, mapped into the original frame
+    // Add the held-back points, mapped into the original frame
     for (a = lo_w; a <= hi_w; a += 2)
     {
         if (a + turn >= held_lo && a + turn <= held_hi)
         {
-            send_point(a + turn, (a - lo_w) / 2);
+            add_point(a + turn, (a - lo_w) / 2);
         }
     }
 
     if (best < 0)
     {
-        report_printf("RESCAN MISS %d\n", obj->id);
         return;   // stays needs_rescan = 1, verified = 0
     }
 
@@ -238,7 +244,9 @@ int collect_objects(oi_t *oi, cyBOT_Scan_t *scan_data, Object_t list[])
 {
     Object_t raw[MAX_OBJECTS];
     int heading = pos_angle;
-    int n_raw, n, i, survivor;
+    int n_raw, n, i;
+
+    plot_count = 0;
 
     scan_full_arc(scan_data, 0, 180);
     n_raw = find_all_objects(scan_sensor_data_array, 0, 180, scan_data, raw, MAX_OBJECTS);
@@ -250,10 +258,9 @@ int collect_objects(oi_t *oi, cyBOT_Scan_t *scan_data, Object_t list[])
         n++;
     }
 
-    // Plot everything except cut-off objects. This must happen BEFORE any
+    // Keep everything except cut-off objects. This must happen BEFORE any
     // rescan, because a rescan overwrites the scan array.
-    report_scan_start();
-    send_first_scan(list, n);
+    add_first_scan(list, n);
 
     for (i = 0; i < n; i++)
     {
@@ -262,24 +269,17 @@ int collect_objects(oi_t *oi, cyBOT_Scan_t *scan_data, Object_t list[])
             rescan_object(oi, scan_data, &list[i], heading);
         }
     }
-    report_scan_end();
 
     servo_move(90);
 
     apply_bump_memory(list, n);
-
-    for (i = 0; i < n; i++)
-    {
-        report_object(&list[i]);
-    }
-
-    survivor = find_survivor(list, n);
-    if (survivor >= 0)
-    {
-        report_survivor(&list[survivor]);
-    }
-
     return n;
+}
+
+int get_plot_points(ScanPoint_t **points)
+{
+    *points = plot_points;
+    return plot_count;
 }
 
 int find_survivor(Object_t list[], int n)
@@ -356,94 +356,7 @@ int path_blocker(Object_t list[], int n, int target)
     return find_in_path(list, n, tx, ty, target);
 }
 
-// ---------------------------------------------------------------- bumps
 
-void remember_bump(Object_t list[], int n, int target, int bumped_left, int bumped_right)
-{
-    const char *side = "BOTH";
-    float front_x, front_y, dx, dy, d, best_d = BUMP_SEARCH_MM;
-    int i, hit = -1;
-    int x_mm, y_mm;
-
-    if (bumped_left && !bumped_right)
-    {
-        side = "LEFT";
-    }
-    else if (bumped_right && !bumped_left)
-    {
-        side = "RIGHT";
-    }
-
-    // The bumper's position in world coordinates
-    front_x = pos_x + FRONT_OFFSET_MM * cos(pos_angle * (PI / 180.0));
-    front_y = pos_y + FRONT_OFFSET_MM * sin(pos_angle * (PI / 180.0));
-
-    // The object we hit is the one closest to the bumper
-    for (i = 0; i < n; i++)
-    {
-        dx = list[i].world_x - front_x;
-        dy = list[i].world_y - front_y;
-        d = sqrt(dx * dx + dy * dy);
-        if (d < best_d)
-        {
-            best_d = d;
-            hit = i;
-        }
-    }
-
-    // Nothing close: assume it was the object we were driving toward
-    if (hit < 0 && target >= 0 && target < n)
-    {
-        hit = target;
-    }
-
-    if (hit < 0)
-    {
-        report_bump(side, -1, (int) front_x, (int) front_y);
-        return;
-    }
-
-    list[hit].bumped = 1;
-    x_mm = (int) list[hit].world_x;
-    y_mm = (int) list[hit].world_y;
-
-    // Remember the spot, unless it is already remembered
-    for (i = 0; i < bump_count; i++)
-    {
-        dx = bump_x[i] - list[hit].world_x;
-        dy = bump_y[i] - list[hit].world_y;
-        if (sqrt(dx * dx + dy * dy) < BUMP_MATCH_MM)
-        {
-            break;
-        }
-    }
-    if (i == bump_count && bump_count < MAX_BUMPS)
-    {
-        bump_x[bump_count] = list[hit].world_x;
-        bump_y[bump_count] = list[hit].world_y;
-        bump_count++;
-    }
-
-    report_bump(side, list[hit].id, x_mm, y_mm);
-}
-
-void apply_bump_memory(Object_t list[], int n)
-{
-    int i, j;
-    float dx, dy;
-
-    for (i = 0; i < n; i++)
-    {
-        for (j = 0; j < bump_count; j++)
-        {
-            dx = bump_x[j] - list[i].world_x;
-            dy = bump_y[j] - list[i].world_y;
-            if (sqrt(dx * dx + dy * dy) < BUMP_MATCH_MM)
-            {
-                list[i].bumped = 1;
-            }
-        }
-    }
 }
 
 
