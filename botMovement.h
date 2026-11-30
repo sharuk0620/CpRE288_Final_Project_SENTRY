@@ -8,8 +8,15 @@
 #ifndef BOTMOVEMENT_H_
 #define BOTMOVEMENT_H_
 
-void turn_clockwise(oi_t *sensor, double millimeters);
+#include "open_interface.h"
+#include <stdio.h>
 
-void turn_counterclockwise(oi_t *sensor, double millimeters);
+void clockwise_turn(oi_t *sensor, int degrees);
+
+void counterclockwise_turn(oi_t *sensor, int degrees);
+
+void hazard_move_backward(oi_t *sensor, double millimeters);
+
+double hazard_move_forward(oi_t *sensor, double millimeters);
 
 #endif /* BOTMOVEMENT_H_ */

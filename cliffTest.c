@@ -9,6 +9,7 @@
 #include "open_interface.h"
 #include "uart.h"
 #include <string.h>
+#include "botMovement.h"
 
 char message[50];
 
@@ -25,6 +26,7 @@ int main(void)
 
     //Initializes UART functionality for cyBot
     uart_init();
+    double dummy;
 
 
     //Initializes sensor_data struct to be used in movement functions
@@ -32,18 +34,28 @@ int main(void)
     oi_init(sensor_data);
 
 
-    cliff_move_forward(sensor_data, 250);
+    dummy = hazard_move_forward(sensor_data, 100);
+
+
+    sprintf(message, "Distance Travelled: %.2f\n\r", dummy);
+    sendMessage(message);
+    memset(message, 0, sizeof(message)); //clears message to be reused
+
 
 
     /*
     while(1){
-        sprintf(message, "Left: %d\n\rRight: %d\n\n\r", sensor_data->cliffFrontLeftSignal, sensor_data->cliffFrontRightSignal);
+
+        sprintf(message, "Left: %d\t\tFrontLeft: %d\t\tRight: %d\t\tFrontRight: %d\n\r", sensor_data->cliffLeftSignal, sensor_data->cliffFrontLeftSignal, sensor_data->cliffRightSignal, sensor_data->cliffFrontRightSignal);
         sendMessage(message);
         memset(message, 0, sizeof(message)); //clears message to be reused
 
         oi_update(sensor_data);
+
     }
     */
+
+
 
 
     //Frees the sensor_data, and de-initializes it.
