@@ -7,9 +7,13 @@
 
 #include "open_interface.h"
 #include "botMovement.h"
+#include "Global.h"
+#include "Coordinate_Functions.h"
+
 
 char hazardMessage[50];
 
+/*
 enum HAZARD{
     //Bumpers
     LEFTBUMPER,
@@ -31,6 +35,7 @@ enum HAZARD{
     //If no hazard was detected
     NOCOLLISION
 };
+*/
 
 //Turns the robot clockwise a specified number of degrees
 void clockwise_turn(oi_t *sensor, int degrees){
@@ -127,6 +132,7 @@ double hazard_move_forward(oi_t *sensor, double millimeters){
     int cliffValFrontLeft = 0;
     int cliffValRight = 0;
     int cliffValFrontRight = 0;
+    HAZARD Flag = NOCOLLISION;
 
     //As the distTraveled is less than the millimeters specified (millimeters should be a positive number)
     while (distTraveled < millimeters){
@@ -145,6 +151,7 @@ double hazard_move_forward(oi_t *sensor, double millimeters){
 
                        //Moves the robot back 15 cm
                        hazard_move_backward(sensor, -1 * distTraveled);
+                       Flag = LEFTBUMPER;
                        break;
 
                    //If the right bumper was hit
@@ -152,10 +159,97 @@ double hazard_move_forward(oi_t *sensor, double millimeters){
 
                        //Moves the robot back 15 cm
                        hazard_move_backward(sensor, -1 * distTraveled);
+                       Flag = RIGHTBUMPER;
                        break;
 
                    }
+                   //Add bothbumper
                }
+
+
+               //LEFT CLIFF HOLE
+               if(125 >= cliffValLeft){
+                   hazard_move_backward(sensor, -1 * distTraveled);
+
+                   //CALCULATE STUFF HERE
+                   Flag = LEFTCLIFFHOLE;
+                   break;
+
+               //LEFT CLIFF BOUNDARY
+               } else if (cliffValLeft >= 2500){
+                   hazard_move_backward(sensor, -1 * distTraveled);
+
+                   //CALCULATE STUFF HERE
+                   Flag = LEFTCLIFFBOUNDARY;
+
+                   break;
+
+               }
+
+               //FRONT LEFT CLIFF HOLE
+               if(125 >= cliffValFrontLeft){
+                   hazard_move_backward(sensor, -1 * distTraveled);
+
+                   //CALCULATE STUFF HERE
+                   Flag = FRONTLEFTCLIFFHOLE;
+
+                   break;
+
+               //FRONT LEFT CLIFF BOUNDARY
+               } else if (cliffValFrontLeft >= 2500){
+                   hazard_move_backward(sensor, -1 * distTraveled);
+
+                   //CALCULATE STUFF HERE
+                   Flag = FRONTLEFTCLIFFBOUNDARY;
+
+                   break;
+
+               }
+
+
+               //RIGHT CLIFF HOLE
+               if(125 >= cliffValRight){
+                   hazard_move_backward(sensor, -1 * distTraveled);
+
+                   //CALCULATE STUFF HERE
+                   Flag = RIGHTCLIFFHOLE;
+
+                   break;
+
+               //RIGHT CLIFF BOUNDARY
+               } else if (cliffValRight >= 2500){
+                   hazard_move_backward(sensor, -1 * distTraveled);
+
+                   //CALCULATE STUFF HERE
+                   Flag = RIGHTCLIFFBOUNDARY;
+
+                   break;
+
+               }
+
+               //FRONT RIGHT CLIFF HOLE
+               if(125 >= cliffValFrontRight){
+                   hazard_move_backward(sensor, -1 * distTraveled);
+
+                   //CALCULATE STUFF HERE
+                   Flag = FRONTRIGHTCLIFFHOLE;
+
+                   break;
+
+               //FRONT RIGHT CLIFF BOUNDARY
+               } else if (cliffValFrontRight >= 2500){
+                   hazard_move_backward(sensor, -1 * distTraveled);
+
+                   //CALCULATE STUFF HERE
+                   Flag = FRONTRIGHTCLIFFBOUNDARY;
+
+                   break;
+               }
+
+
+
+
+               /*
                //Cliff Sensor Detection
                if(!(125 <= cliffValLeft && cliffValLeft <= 2500)){
                    hazard_move_backward(sensor, -1 * distTraveled);
@@ -173,6 +267,7 @@ double hazard_move_forward(oi_t *sensor, double millimeters){
                    hazard_move_backward(sensor, -1 * distTraveled);
                    break;
                }
+               */
 
 
 
@@ -184,6 +279,8 @@ double hazard_move_forward(oi_t *sensor, double millimeters){
     }
     //Stops wheels
     oi_setWheels(0, 0);
+
+    calcHitObject(Flag, distTraveled);
 
     return distTraveled;
 
