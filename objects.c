@@ -191,3 +191,163 @@ int gap_is_passable(const Object_t *a, const Object_t *b)
     }
     return gap_between_objects(a, b) >= GAP_ROBOT_WIDTH_CM + 2.0 * GAP_SIDE_MARGIN_CM;
 }
+
+// ---------------------------------------------------------------- decisions
+
+// Object center in cm: x = right of the scan heading, y = ahead. distance is
+// to the near surface, so the center is half a width farther.
+static void object_center_xy(const Object_t *o, float *x, float *y)
+{
+    float r = o->distance + o->linear_width / 2.0;
+
+    *x = r * cos(o->center_angle * (PI / 180.0));
+    *y = r * sin(o->center_angle * (PI / 180.0));
+}
+
+int path_is_clear(Object_t objs[], int n, float tx, float ty, int skip_a, int skip_b)
+{
+    float len = sqrt(tx * tx + ty * ty);
+    float ox, oy, t, lateral, need;
+    int i;
+
+    if (len < 1.0)
+    {
+        return 1;
+    }
+
+    for (i = 0; i < n; i++)
+    {
+        if (i == skip_a || i == skip_b)
+        {
+            continue;
+        }
+
+        object_center_xy(&objs[i], &ox, &oy);
+        t = (ox * tx + oy * ty) / len;           // distance along the path
+        lateral = fabs(ox * ty - oy * tx) / len; // sideways distance from the path
+
+        if (t <= 0 || t > len)
+        {
+            continue;   // behind us, or past the target
+        }
+
+        // Half the CyBot + the object's radius + margin
+        need = GAP_ROBOT_WIDTH_CM / 2.0 + objs[i].linear_width / 2.0 + GAP_SIDE_MARGIN_CM;
+        if (lateral < need)
+        {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+// Best passable gap between neighboring objects (the list is in scan order),
+// judged by how close its direction is to goal_bearing (scan degrees, 90 =
+// straight ahead). Fills a/b with the two object indexes and mx/my with the
+// gap midpoint. Returns 1 if one was found.
+static int pick_gap(Object_t objs[], int n, float goal_bearing, int *a, int *b, float *mx, float *my)
+{
+    float x1, y1, x2, y2, cx, cy, bearing, score;
+    float best_score = 1000.0;
+    int i, found = 0;
+
+    for (i = 0; i + 1 < n; i++)
+    {
+        if (!gap_is_passable(&objs[i], &objs[i + 1]))
+        {
+            continue;
+        }
+
+        object_center_xy(&objs[i], &x1, &y1);
+        object_center_xy(&objs[i + 1], &x2, &y2);
+        cx = (x1 + x2) / 2.0;
+        cy = (y1 + y2) / 2.0;
+
+        if (cy <= 0.0 || !path_is_clear(objs, n, cx, cy, i, i + 1))
+        {
+            continue;   // behind us, or something else is in the way
+        }
+
+        bearing = atan2(cy, cx) * (180.0 / PI);
+        score = fabs(bearing - goal_bearing);
+        if (score < best_score)
+        {
+            best_score = score;
+            *a = i;
+            *b = i + 1;
+            *mx = cx;
+            *my = cy;
+            found = 1;
+        }
+    }
+    return found;
+}
+
+Decision_t make_decision(Object_t objs[], int n)
+{
+    Decision_t d;
+    float goal_bearing = 90.0;
+    float sx, sy, mx, my;
+    int i, a, b;
+
+    d.type = DECISION_SEARCH;
+    d.turn_deg = 0.0;
+    d.distance_cm = 0.0;
+    d.object_a = -1;
+    d.object_b = -1;
+    d.survivor = -1;
+
+    if (n <= 0)
+    {
+        return d;
+    }
+
+    // A cut-off object has an unreliable width, so rescan before deciding
+    for (i = 0; i < n; i++)
+    {
+        if (objs[i].needs_rescan)
+        {
+            d.type = DECISION_RESCAN;
+            d.object_a = i;
+            return d;
+        }
+    }
+
+    d.survivor = find_survivor(objs, n);
+
+    if (d.survivor >= 0)
+    {
+        object_center_xy(&objs[d.survivor], &sx, &sy);
+
+        if (path_is_clear(objs, n, sx, sy, d.survivor, -1))
+        {
+            d.type = DECISION_GO_TO_SURVIVOR;
+            d.turn_deg = objs[d.survivor].center_angle - 90.0;
+            d.distance_cm = objs[d.survivor].distance;   // stop at its near surface
+            return d;
+        }
+
+        goal_bearing = objs[d.survivor].center_angle;   // want a gap toward the survivor
+        d.type = DECISION_BLOCKED;                      // unless a gap is found below
+    }
+
+    if (pick_gap(objs, n, goal_bearing, &a, &b, &mx, &my))
+    {
+        d.type = DECISION_GO_THROUGH_GAP;
+        d.object_a = a;
+        d.object_b = b;
+        d.turn_deg = atan2(my, mx) * (180.0 / PI) - 90.0;
+        d.distance_cm = sqrt(mx * mx + my * my) + GAP_PASS_EXTRA_CM;
+    }
+
+    return d;
+}
+
+const char *decision_name(DecisionType_t t)
+{
+    if (t == DECISION_RESCAN)         return "RESCAN";
+    if (t == DECISION_GO_TO_SURVIVOR) return "TO_SURVIVOR";   // no spaces: sent to the Python shell
+    if (t == DECISION_GO_THROUGH_GAP) return "THRU_GAP";
+    if (t == DECISION_BLOCKED)        return "BLOCKED";
+    return "SEARCH";
+}
