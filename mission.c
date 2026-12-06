@@ -1,7 +1,7 @@
 /*
  * mission.c
  *
- * Sends scan results to the Python shell in the same style as the partners'
+ *
  * coordinate code: "TYPE x y T" lines, coordinates in cm, T = heading 0-359,
  * ended with "\n\r", sent with their sendMessage().
  *
