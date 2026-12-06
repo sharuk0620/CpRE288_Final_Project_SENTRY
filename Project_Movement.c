@@ -17,6 +17,8 @@ void sendMessage(char messageSent[]);
 
 
 
+
+
 int main(void)
 {
 
@@ -26,14 +28,13 @@ int main(void)
     oi_t *sensor_data = oi_alloc();
     oi_init(sensor_data);
 
+    cyBOT.x = 17.0;
+    cyBOT.y = 17.0;
+    cyBOT.T = 90;
     double dummy = 0;
     //Initializes UART serial communication with cybot
     uart_init();
 
-    cyBOT.T = 90;
-    sprintf(message, "ANGLE IS %d\n\r", cyBOT.T);
-    sendMessage(message);
-    memset(message, 0, sizeof(message)); //clears message to be reused
     //Message to show on PuTTY when the key "m" is pressed
 
 
@@ -57,11 +58,11 @@ int main(void)
 
             //If such key pressed was a, commands the bot to turn left 90 degrees and move forward 200 millimeters
             } else if (keyGiven == 'a'){
-                counterclockwise_turn(sensor_data, 90);
+                counterclockwise_turn(sensor_data, 45);
 
             //If such key pressed was d, commands the bot to turn right 90 degrees and move forward 200 millimeters
             } else if (keyGiven == 'd'){
-                clockwise_turn(sensor_data, 90);
+                clockwise_turn(sensor_data, 45);
 
             //Otherwise, print the character to the LCD screen on the bot.
             } else {

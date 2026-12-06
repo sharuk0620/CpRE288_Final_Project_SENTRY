@@ -84,7 +84,7 @@
 						</toolChain>
 					</folderInfo>
 					<sourceEntries>
-						<entry excluding="main.c" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name=""/>
+						<entry excluding="objects.c|SD-1_Code|Coordinate Code (Gavin)|Coordinate Code (Gavin)/Simple_Mission_With_Functions_12-2.c|Coordinate Code (Gavin)/Simple_Mission_With_Functions_11-30AM.c|cliffTest.c|main.c" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name=""/>
 					</sourceEntries>
 				</configuration>
 			</storageModule>

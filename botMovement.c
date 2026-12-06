@@ -11,7 +11,9 @@
 #include "Coordinate_Functions.h"
 
 
-char hazardMessage[50];
+char message[50];
+
+#define PI_F 3.14159265358979323846f
 
 /*
 enum HAZARD{
@@ -50,17 +52,29 @@ void clockwise_turn(oi_t *sensor, int degrees){
         oi_update(sensor);
         curAngle += sensor->angle;
 
+        oi_setWheels(-75, 75);
+
+        /*
         //If the CyBot has turned more than 80% of the degrees specified, slows down the wheels to avoid overshoot, else keeps it a constant 75.
-        if(curAngle > (-0.80 * degrees)){
-            oi_setWheels(-75, 75);
+        if(curAngle < (0.80 * degrees)){
+            oi_setWheels(75, -75);
         } else {
-            oi_setWheels(-20, 20);
+            oi_setWheels(20, -20);
         }
+        */
 
     }
 
+
+
     //Stops the wheels
     oi_setWheels(0, 0);
+
+    cyBOT.T = angleNormalize(cyBOT.T - degrees);
+
+    sprintf(message, "POS %.1f %.1f %d\n\r",cyBOT.x, cyBOT.y, cyBOT.T);
+    sendMessage(message);
+    memset(message, 0, sizeof(message)); //clears message to be reused
 
 }
 
@@ -78,22 +92,34 @@ void counterclockwise_turn(oi_t *sensor, int degrees){
         oi_update(sensor);
         curAngle += sensor->angle;
 
+        oi_setWheels(75, -75);
+
+        /*
         //If the CyBot has turned more than 80% of the degrees specified, slows down the wheels to avoid overshoot, else keeps it a constant 75.
         if(curAngle < (0.80 * degrees)){
             oi_setWheels(75, -75);
         } else {
             oi_setWheels(20, -20);
         }
+        */
 
     }
+
+
 
     //Stops the wheels
     oi_setWheels(0, 0);
 
+    cyBOT.T = angleNormalize(cyBOT.T + degrees);
+
+    sprintf(message, "POS %.1f %.1f %d\n\r",cyBOT.x, cyBOT.y, cyBOT.T);
+    sendMessage(message);
+    memset(message, 0, sizeof(message)); //clears message to be reused
+
 }
 
 //Moves the robot backwards a certain millimeter amount
-void hazard_move_backward(oi_t *sensor, double millimeters){
+void simple_move_backward(oi_t *sensor, double millimeters){
 
     //Sum defines the distance covered by the robot
     double sum = 0;
@@ -104,10 +130,39 @@ void hazard_move_backward(oi_t *sensor, double millimeters){
         //Updates the sensor, increments sum with the read sensor value, and sets wheels to 100 backwards until sum is = to millimeters, meaning it has went that distance
         oi_update(sensor);
         sum += sensor->distance;
-        oi_setWheels(-100, -100);
+        oi_setWheels(-50, -50);
     }
     //Stops wheels
     oi_setWheels(0, 0);
+}
+
+//Moves the robot backwards a certain millimeter amount
+void hazard_move_backward(oi_t *sensor, double millimeters){
+
+    //Sum defines the distance covered by the robot
+    double sum = 0;
+
+    double distTraveled = 0;
+
+    //As the sum is greater than the millimeters specified (millimeters should be a negative number)
+    while (sum > millimeters){
+
+        //Updates the sensor, increments sum with the read sensor value, and sets wheels to 100 backwards until sum is = to millimeters, meaning it has went that distance
+        oi_update(sensor);
+        sum += sensor->distance;
+        oi_setWheels(-50, -50);
+    }
+    //Stops wheels
+    oi_setWheels(0, 0);
+
+    distTraveled = -1 * millimeters;
+
+    cyBOT.x = (cyBOT.x - ((distTraveled/10) * cos(cyBOT.T * (PI_F/180))));
+    cyBOT.y = (cyBOT.y - ((distTraveled/10) * sin(cyBOT.T * (PI_F/180))));
+
+    sprintf(message, "POS %.1f %.1f %d\n\r",cyBOT.x, cyBOT.y, cyBOT.T);
+    sendMessage(message);
+    memset(message, 0, sizeof(message)); //clears message to be reused
 }
 
 //Moves the bot forward a specified amount of millimeters while watching for hazards, such as bumps or holes.
@@ -146,11 +201,18 @@ double hazard_move_forward(oi_t *sensor, double millimeters){
         //If either the left or right bumper sensors are hit, then return out of the function by giving the specified distance - how much was actually travelled
                if(sensor->bumpLeft || sensor->bumpRight){
                    //If the left bumper has been hit
+
+                   if(sensor->bumpLeft && sensor->bumpRight){
+                       simple_move_backward(sensor, -1 * distTraveled);
+                       Flag = BOTHBUMPER;
+                       break;
+                   }
+
                    if (sensor->bumpLeft){
 
 
                        //Moves the robot back 15 cm
-                       hazard_move_backward(sensor, -1 * distTraveled);
+                       simple_move_backward(sensor, -1 * distTraveled);
                        Flag = LEFTBUMPER;
                        break;
 
@@ -158,18 +220,17 @@ double hazard_move_forward(oi_t *sensor, double millimeters){
                    } else if(sensor->bumpRight){
 
                        //Moves the robot back 15 cm
-                       hazard_move_backward(sensor, -1 * distTraveled);
+                       simple_move_backward(sensor, -1 * distTraveled);
                        Flag = RIGHTBUMPER;
                        break;
 
                    }
-                   //Add bothbumper
                }
 
 
                //LEFT CLIFF HOLE
                if(125 >= cliffValLeft){
-                   hazard_move_backward(sensor, -1 * distTraveled);
+                   simple_move_backward(sensor, -1 * distTraveled);
 
                    //CALCULATE STUFF HERE
                    Flag = LEFTCLIFFHOLE;
@@ -177,7 +238,7 @@ double hazard_move_forward(oi_t *sensor, double millimeters){
 
                //LEFT CLIFF BOUNDARY
                } else if (cliffValLeft >= 2500){
-                   hazard_move_backward(sensor, -1 * distTraveled);
+                   simple_move_backward(sensor, -1 * distTraveled);
 
                    //CALCULATE STUFF HERE
                    Flag = LEFTCLIFFBOUNDARY;
@@ -188,7 +249,7 @@ double hazard_move_forward(oi_t *sensor, double millimeters){
 
                //FRONT LEFT CLIFF HOLE
                if(125 >= cliffValFrontLeft){
-                   hazard_move_backward(sensor, -1 * distTraveled);
+                   simple_move_backward(sensor, -1 * distTraveled);
 
                    //CALCULATE STUFF HERE
                    Flag = FRONTLEFTCLIFFHOLE;
@@ -197,7 +258,7 @@ double hazard_move_forward(oi_t *sensor, double millimeters){
 
                //FRONT LEFT CLIFF BOUNDARY
                } else if (cliffValFrontLeft >= 2500){
-                   hazard_move_backward(sensor, -1 * distTraveled);
+                   simple_move_backward(sensor, -1 * distTraveled);
 
                    //CALCULATE STUFF HERE
                    Flag = FRONTLEFTCLIFFBOUNDARY;
@@ -209,7 +270,7 @@ double hazard_move_forward(oi_t *sensor, double millimeters){
 
                //RIGHT CLIFF HOLE
                if(125 >= cliffValRight){
-                   hazard_move_backward(sensor, -1 * distTraveled);
+                   simple_move_backward(sensor, -1 * distTraveled);
 
                    //CALCULATE STUFF HERE
                    Flag = RIGHTCLIFFHOLE;
@@ -218,7 +279,7 @@ double hazard_move_forward(oi_t *sensor, double millimeters){
 
                //RIGHT CLIFF BOUNDARY
                } else if (cliffValRight >= 2500){
-                   hazard_move_backward(sensor, -1 * distTraveled);
+                   simple_move_backward(sensor, -1 * distTraveled);
 
                    //CALCULATE STUFF HERE
                    Flag = RIGHTCLIFFBOUNDARY;
@@ -229,7 +290,7 @@ double hazard_move_forward(oi_t *sensor, double millimeters){
 
                //FRONT RIGHT CLIFF HOLE
                if(125 >= cliffValFrontRight){
-                   hazard_move_backward(sensor, -1 * distTraveled);
+                   simple_move_backward(sensor, -1 * distTraveled);
 
                    //CALCULATE STUFF HERE
                    Flag = FRONTRIGHTCLIFFHOLE;
@@ -238,7 +299,7 @@ double hazard_move_forward(oi_t *sensor, double millimeters){
 
                //FRONT RIGHT CLIFF BOUNDARY
                } else if (cliffValFrontRight >= 2500){
-                   hazard_move_backward(sensor, -1 * distTraveled);
+                   simple_move_backward(sensor, -1 * distTraveled);
 
                    //CALCULATE STUFF HERE
                    Flag = FRONTRIGHTCLIFFBOUNDARY;
@@ -286,15 +347,9 @@ double hazard_move_forward(oi_t *sensor, double millimeters){
 
 }
 
-/*
-//Sends a message to putty byte by byte
-void sendMessage(char messageSent[])
-{
-//While not equal to null
-    while (*messageSent != '\0')
-    {
-        uart_sendChar(*messageSent);
-        messageSent++;
-    }
+int angleNormalize(int angle){
+    return (((angle % 360) + 360) % 360);
 }
-*/
+
+
+

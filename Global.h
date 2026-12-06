@@ -32,8 +32,8 @@ typedef enum{
 
 typedef struct //Maybe use import variable declaration
 {
-    int x;
-    int y;
+    double x;
+    double y;
     int T;
 } coordinates;
 

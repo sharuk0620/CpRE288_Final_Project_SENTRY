@@ -12,6 +12,7 @@
 #include "adc.h"
 #include "Global.h"
 #include "Coordinate_Functions.h"
+#include "botMovement.h"
 
 //#include "sensor-data.h"
 
@@ -51,48 +52,62 @@ void calcHitObject(HAZARD Flag, double distTraveled){
     distTraveled /= 10; //Converts to cm
 
     coordinates Pos;
-        Pos.x = cyBOT.x + distTraveled * cos(cyBOT.T * 180/PI_F)/10;
-        Pos.y = cyBOT.y + distTraveled * sin(cyBOT.T * 180/PI_F)/10;
+        Pos.x = cyBOT.x + (distTraveled * cos(cyBOT.T * PI_F/180));
+        Pos.y = cyBOT.y + (distTraveled * sin(cyBOT.T * PI_F/180));
         Pos.T = cyBOT.T;
 
+
     //Flag is a variable defined as keeping track of which side of the cybot is hit
-    float cyBOTRadius = 15; //Total cybot radius defined as 15cm, check this.
+    float cyBOTRadius = 17; //Total cybot radius defined as 17cm, check this.
     switch(Flag){
         case NOCOLLISION:
             cyBOT = Pos;
-            break;
-        case LEFTBUMPER: //Left side
-            Pos.x += cyBOTRadius*cos((Pos.T + 45)*(PI_F/(180)));
-            Pos.y += cyBOTRadius*sin((Pos.T + 45)*(PI_F/(180)));
-            break;
-        case RIGHTBUMPER: //Right side
-            Pos.x += cyBOTRadius*cos((Pos.T - 45)*(PI_F/(180)));
-            Pos.y += cyBOTRadius*sin((Pos.T - 45)*(PI_F/(180)));
             break;
         case BOTHBUMPER: //Both sides
             Pos.x += cyBOTRadius*cos((cyBOT.T)*(PI_F/(180)));
             Pos.y += cyBOTRadius*sin((cyBOT.T)*(PI_F/(180)));
             break;
+        case LEFTBUMPER: //Left side
+            Pos.x += cyBOTRadius*cos((Pos.T + 45)*(PI_F/(180)));
+            Pos.y += cyBOTRadius*sin((Pos.T + 45)*(PI_F/(180)));
+            Pos.T = 135;
+            break;
+        case RIGHTBUMPER: //Right side
+            Pos.x += cyBOTRadius*cos((Pos.T - 45)*(PI_F/(180)));
+            Pos.y += cyBOTRadius*sin((Pos.T - 45)*(PI_F/(180)));
+            Pos.T = 45;
+            break;
         case LEFTCLIFFHOLE:
         case LEFTCLIFFBOUNDARY:
-            Pos.x += cyBOTRadius*cos((Pos.T + 10)*(PI_F/(180)));
-            Pos.y += cyBOTRadius*sin((Pos.T + 10)*(PI_F/(180)));
+            Pos.x += cyBOTRadius*cos((Pos.T + 70)*(PI_F/(180)));
+            Pos.y += cyBOTRadius*sin((Pos.T + 70)*(PI_F/(180)));
+            Pos.T = 160;
             break;
         case RIGHTCLIFFHOLE:
         case RIGHTCLIFFBOUNDARY:
-            Pos.x += cyBOTRadius*cos((Pos.T - 10)*(PI_F/(180)));
-            Pos.y += cyBOTRadius*sin((Pos.T - 10)*(PI_F/(180)));
+            Pos.x += cyBOTRadius*cos((Pos.T - 70)*(PI_F/(180)));
+            Pos.y += cyBOTRadius*sin((Pos.T - 70)*(PI_F/(180)));
+            Pos.T = 20;
             break;
         case FRONTLEFTCLIFFHOLE:
         case FRONTLEFTCLIFFBOUNDARY:
-            Pos.x += cyBOTRadius*cos((Pos.T + 70)*(PI_F/(180)));
-            Pos.y += cyBOTRadius*sin((Pos.T + 70)*(PI_F/(180)));
+            Pos.x += cyBOTRadius*cos((Pos.T + 10)*(PI_F/(180)));
+            Pos.y += cyBOTRadius*sin((Pos.T + 10)*(PI_F/(180)));
+            Pos.T = 100;
             break;
         case FRONTRIGHTCLIFFHOLE:
         case FRONTRIGHTCLIFFBOUNDARY:
-            Pos.x += cyBOTRadius*cos((Pos.T - 70)*(PI_F/(180)));
-            Pos.y += cyBOTRadius*sin((Pos.T - 70)*(PI_F/(180)));
+            Pos.x += cyBOTRadius*cos((Pos.T - 10)*(PI_F/(180)));
+            Pos.y += cyBOTRadius*sin((Pos.T - 10)*(PI_F/(180)));
+            Pos.T = 80;
             break;
+    }
+
+    if(Pos.x <= 0.0){
+        Pos.x = 0.0;
+    }
+    if(Pos.y <= 0.0){
+        Pos.y = 0.0;
     }
 
 
@@ -120,11 +135,16 @@ void calcHitObject(HAZARD Flag, double distTraveled){
         break;
     default: //No Object detected
         collisionType = "NO COLLISION";
-    //    sendMessage("No collision occured\n");
     break;
     }
 
-    sprintf(message, "OBJECT %s %.1f %.1f %d\n\r", collisionType, Pos.x, Pos.y, Pos.T);
+    if(collisionType != "NO COLLISION"){
+        sprintf(message, "OBJECT %s %.1f %.1f %d\n\r", collisionType, Pos.x, Pos.y, Pos.T);
+        sendMessage(message);
+        memset(message, 0, sizeof(message)); //clears message to be reused
+    }
+
+    sprintf(message, "POS %.1f %.1f %d\n\r",cyBOT.x, cyBOT.y, cyBOT.T);
     sendMessage(message);
     memset(message, 0, sizeof(message)); //clears message to be reused
 
