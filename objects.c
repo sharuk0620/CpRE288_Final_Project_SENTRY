@@ -73,8 +73,7 @@ void classify_all_objects(Object_t objects[], int count)
 const char *object_class_name(ObjectClass_t c)
 {
     if (c == OBJECT_LARGEST)        return "LARGEST";
-    if (c == OBJECT_SECOND_LARGEST) return "MEDIUM";
-    if (c == OBJECT_THIRD_LARGEST)  return "THIRD";
+    if (c == OBJECT_SECOND_LARGEST) return "MEDIUM";   // the 10-14.5 cm range
     if (c == OBJECT_SURVIVOR)       return "SURVIVOR";
     return "UNKNOWN";
 }
@@ -165,13 +164,16 @@ int find_smallest_object(Object_t objects[], int count)
 // ---------------------------------------------------------------- gaps
 
 // Two objects are two points in polar coordinates (distance, center angle).
-// The law of cosines gives the straight-line distance between their centers,
-// and taking half of each width off leaves the clear space between them.
+// distance is measured to the object's near surface, so the distance to its
+// center is distance + width / 2 (the same correction calcObjCoordinates uses).
+// The law of cosines gives the straight-line distance between the centers, and
+// taking half of each width off leaves the clear space between them.
 float gap_between_objects(const Object_t *a, const Object_t *b)
 {
     float angle_diff = (a->center_angle - b->center_angle) * (PI / 180.0);
-    float center_dist_sq = a->distance * a->distance + b->distance * b->distance
-                           - 2.0 * a->distance * b->distance * cos(angle_diff);
+    float ra = a->distance + a->linear_width / 2.0;
+    float rb = b->distance + b->linear_width / 2.0;
+    float center_dist_sq = ra * ra + rb * rb - 2.0 * ra * rb * cos(angle_diff);
 
     if (center_dist_sq < 0.0)
     {
