@@ -23,7 +23,7 @@
 #include "sensor.h"
 #include "servo.h"
 
-#define CYBOT_RADIUS_CM 17.0   // same radius the partners use in their code
+#define CYBOT_RADIUS_CM 17.0  
 #define MISSION_PI      3.14159265f
 
 
