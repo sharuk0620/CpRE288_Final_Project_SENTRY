@@ -80,4 +80,44 @@ float gap_between_objects(const Object_t *a, const Object_t *b);
 // too small, which would make the gap look bigger than it is).
 int gap_is_passable(const Object_t *a, const Object_t *b);
 
+// ---- decisions (pure calculation: nothing here drives the robot) ----
+// Drive this far past a gap's midpoint so the whole CyBot clears the objects
+#define GAP_PASS_EXTRA_CM    40.0
+
+typedef enum
+{
+    DECISION_SEARCH,          // nothing useful in view: turn / move and scan again
+    DECISION_RESCAN,          // an object was cut off by the scan edge: rescan it first
+    DECISION_GO_TO_SURVIVOR,  // clear path to the survivor
+    DECISION_GO_THROUGH_GAP,  // go through the gap between object_a and object_b
+    DECISION_BLOCKED          // survivor seen but no way to it
+} DecisionType_t;
+
+typedef struct
+{
+    DecisionType_t type;
+    float turn_deg;      // turn needed from the scan heading (+ = left / counterclockwise)
+    float distance_cm;   // distance to drive after turning
+    int object_a;        // gap objects (GO_THROUGH_GAP), or the cut-off object (RESCAN); else -1
+    int object_b;        // second gap object, else -1
+    int survivor;        // index of the survivor in the list, -1 if none
+} Decision_t;
+
+// 1 if a straight path from the CyBot to (tx, ty) (cm, x = right, y = ahead of
+// the scan heading) is wide enough for the CyBot past every object except the
+// two skipped indexes (-1 to skip none)
+int path_is_clear(Object_t objs[], int n, float tx, float ty, int skip_a, int skip_b);
+
+// Looks at a finished, classified scan and decides what to do next:
+//  - no objects                -> SEARCH
+//  - any object cut off        -> RESCAN (decide again after it is rescanned)
+//  - survivor with clear path  -> GO_TO_SURVIVOR
+//  - survivor but blocked      -> GO_THROUGH_GAP (passable gap nearest the survivor's
+//                                 direction), or BLOCKED if there is none
+//  - no survivor yet           -> GO_THROUGH_GAP (passable gap nearest straight
+//                                 ahead), or SEARCH if there is none
+Decision_t make_decision(Object_t objs[], int n);
+
+const char *decision_name(DecisionType_t t);
+
 #endif /* OBJECTS_H_ */
