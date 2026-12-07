@@ -35,7 +35,7 @@ ObjectClass_t classify_object(float width)
     diff = distance_to_range(width, WIDTH_MEDIUM_MIN_CM, WIDTH_MEDIUM_MAX_CM);
     if (diff < best_diff)
     {
-        best = OBJECT_SECOND_LARGEST;   // the medium object
+        best = OBJECT_MEDIUM;   // the medium object
         best_diff = diff;
     }
 
@@ -73,7 +73,7 @@ void classify_all_objects(Object_t objects[], int count)
 const char *object_class_name(ObjectClass_t c)
 {
     if (c == OBJECT_LARGEST)        return "LARGEST";
-    if (c == OBJECT_SECOND_LARGEST) return "MEDIUM";   // the 10-14.5 cm range
+    if (c == OBJECT_MEDIUM) return "MEDIUM";   // the 10-14.5 cm range
     if (c == OBJECT_SURVIVOR)       return "SURVIVOR";
     return "UNKNOWN";
 }

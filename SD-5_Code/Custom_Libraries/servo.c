@@ -12,8 +12,8 @@
 
 //Placeholder values for servo left and right counter value threshold!
 //CHANGE THESE AFTER CALIBRATING
-int servo_right_val = 7280; //0 Degrees
-int servo_left_val = 35140; //180 Degrees
+int servo_right_val = 8660; //0 Degrees
+int servo_left_val = 36280; //180 Degrees
 
 /* LIST OF BOT VALUES FOR REFERENCE:
  * Bot 2: Right: 6720, Left: 34960

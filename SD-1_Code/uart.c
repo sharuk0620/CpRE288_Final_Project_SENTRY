@@ -10,9 +10,9 @@
 #include "timer.h"
 
 volatile char uart_flag = 0;
-volatile char uart_data = 0;
+volatile char SD1_uart_data = 0;
 
-void uart_init(int baud)
+void SD1_uart_init(int baud)
 {
     SYSCTL_RCGCGPIO_R |= 0x02;   // enable clock GPIOB (page 340)
     SYSCTL_RCGCUART_R |= 0x02;   // enable clock UART1 (page 344)
@@ -44,7 +44,7 @@ void uart_init(int baud)
 }
 
 // Blocking cal that sends 1 char over UART 1
-void uart_sendChar(char data)
+void SD1_uart_sendChar(char data)
 {
     // wait here as long as the FIFO is full
     while (UART1_FR_R & 0x20)
@@ -56,7 +56,7 @@ void uart_sendChar(char data)
     UART1_DR_R = data;
 }
 
-char uart_receive(void)
+char SD1_uart_receive(void)
 {
     char data = 0;
     // keep waiting as long as FIFO is empty
@@ -69,7 +69,7 @@ char uart_receive(void)
     return data;
 }
 
-void uart_sendStr(const char *data)
+void SD1_uart_sendStr(const char *data)
 {
     while (*data)
     {
@@ -80,7 +80,7 @@ void uart_sendStr(const char *data)
 
 // _PART3
 
-void uart_interrupt_init()
+void SD1_uart_interrupt_init()
 {
     // Enable interrupts for receiving bytes through UART1
     UART1_IM_R |= 0x0010;  // enable interrupt on receive - page 924
@@ -96,7 +96,7 @@ void uart_interrupt_init()
                                                     // page 104 22 is the vector number
 }
 
-void uart_interrupt_handler()
+void SD1_uart_interrupt_handler()
 {
 
     if (UART1_MIS_R & 0x0010)

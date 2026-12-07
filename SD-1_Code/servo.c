@@ -13,8 +13,8 @@
 //227500 RIGHT(0)   //1225000 LEFT(180) //cyBOT01
 //280000 RIGHT(0)   //1230250 LEFT(180) //cyBOT04
 //217000 RIGHT(0)   //1198750 LEFT(180) //cyBOT28
-#define COUNT_AT_0    40000
-#define COUNT_AT_180  11666
+#define COUNT_AT_0    243250
+#define COUNT_AT_180  1204000
 
 // Last angle commanded, used to decide how long to wait after a move
 static float last_degrees = 90;

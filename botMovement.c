@@ -237,7 +237,7 @@ double hazard_move_forward(oi_t *sensor, double millimeters){
                    break;
 
                //LEFT CLIFF BOUNDARY
-               } else if (cliffValLeft >= 2500){
+               } else if (cliffValLeft >= 2600){
                    simple_move_backward(sensor, -1 * distTraveled);
 
                    //CALCULATE STUFF HERE
@@ -257,7 +257,7 @@ double hazard_move_forward(oi_t *sensor, double millimeters){
                    break;
 
                //FRONT LEFT CLIFF BOUNDARY
-               } else if (cliffValFrontLeft >= 2500){
+               } else if (cliffValFrontLeft >= 2600){
                    simple_move_backward(sensor, -1 * distTraveled);
 
                    //CALCULATE STUFF HERE
@@ -278,7 +278,7 @@ double hazard_move_forward(oi_t *sensor, double millimeters){
                    break;
 
                //RIGHT CLIFF BOUNDARY
-               } else if (cliffValRight >= 2500){
+               } else if (cliffValRight >= 2600){
                    simple_move_backward(sensor, -1 * distTraveled);
 
                    //CALCULATE STUFF HERE
@@ -298,7 +298,7 @@ double hazard_move_forward(oi_t *sensor, double millimeters){
                    break;
 
                //FRONT RIGHT CLIFF BOUNDARY
-               } else if (cliffValFrontRight >= 2500){
+               } else if (cliffValFrontRight >= 2600){
                    simple_move_backward(sensor, -1 * distTraveled);
 
                    //CALCULATE STUFF HERE
@@ -335,7 +335,7 @@ double hazard_move_forward(oi_t *sensor, double millimeters){
         //Updates the sensor, increments sum with the read sensor value, and sets wheels to 100 forwards until sum is = to millimeters, meaning it has went that distance
         oi_update(sensor);
         distTraveled += sensor->distance;
-        oi_setWheels(50, 50);
+        oi_setWheels(45, 45);
 
     }
     //Stops wheels

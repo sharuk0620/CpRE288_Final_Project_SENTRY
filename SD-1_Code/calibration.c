@@ -38,6 +38,9 @@ void calibrate_ir(oi_t *data)
     calculate_power_regression(ir_distances, ping_distances, 7);
 }
 
+
+
+
 // Averages several PING readings (taken straight ahead at 90 degrees)
 double avg_ping_scan()
 {

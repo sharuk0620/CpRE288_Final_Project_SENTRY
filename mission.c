@@ -45,7 +45,7 @@ static void send_object(const Object_t *s, coordinates sensor)
 }
 
 // "PLAN <type> x y T": the target point for a move, or the current position
-static void send_plan(const Decision_t *d)
+/*static void send_plan(const Decision_t *d)
 {
     double x = cyBOT.x;
     double y = cyBOT.y;
@@ -65,11 +65,10 @@ static void send_plan(const Decision_t *d)
     sprintf(msg, "PLAN %s %.1f %.1f %d\n\r", decision_name(d->type), x, y, heading);
     sendMessage(msg);
 }
-
-Decision_t mission_scan(cyBOT_Scan_t *scan_data, Object_t objs[], int *count)
+*/
+void mission_scan(cyBOT_Scan_t *scan_data, Object_t objs[], int *count)
 {
     coordinates sensor;
-    Decision_t decision;
     int n, i;
 
     scan_full_arc(scan_data, 0, 180);
@@ -85,9 +84,7 @@ Decision_t mission_scan(cyBOT_Scan_t *scan_data, Object_t objs[], int *count)
         send_object(&objs[i], sensor);   // the survivor goes out as OBJECT SURVIVOR
     }
 
-    decision = make_decision(objs, n);
-    send_plan(&decision);
+    //send_plan(&decision);
 
     *count = n;
-    return decision;
 }

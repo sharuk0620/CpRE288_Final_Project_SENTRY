@@ -18,6 +18,6 @@
 // decision to the Python shell, and returns the decision.
 // If the decision is DECISION_RESCAN, whoever rescans the object should call
 // update_object_status() on it and then make_decision() again.
-Decision_t mission_scan(cyBOT_Scan_t *scan_data, Object_t objs[], int *count);
+void mission_scan(cyBOT_Scan_t *scan_data, Object_t objs[], int *count);
 
 #endif /* MISSION_H_ */

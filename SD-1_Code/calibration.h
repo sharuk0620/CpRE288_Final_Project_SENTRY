@@ -29,4 +29,6 @@ void calibrate_ir(oi_t *data);
 // Averages multiple IR sensor readings
 double avg_ir_scan();
 
+void calibrate_servo();
+
 #endif /* CALIBRATION_H_ */
