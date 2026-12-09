@@ -18,7 +18,7 @@
 
 // Known object widths (cm)
 #define WIDTH_LARGEST_CM     18.0
-#define WIDTH_MEDIUM_MIN_CM  10.0
+#define WIDTH_MEDIUM_MIN_CM  11.3
 #define WIDTH_MEDIUM_MAX_CM  14.5
 #define WIDTH_SURVIVOR_CM     6.0
 
@@ -26,7 +26,7 @@
 // count as that size. With 2.0 the class boundaries land at 8.0 cm
 // (survivor/medium) and 16.25 cm (medium/largest). Under 4.0 or over 20.0 is
 // OBJECT_UNKNOWN (noise, a wall).
-#define SIZE_TOLERANCE_CM    2.0
+#define SIZE_TOLERANCE_CM    5
 
 // An object that starts within this many degrees of 0, or ends within this
 // many of 180, was cut off by the scan, so its width is too small to trust

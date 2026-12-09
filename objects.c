@@ -13,43 +13,34 @@
 // How far a width is from the interval [lo, hi]; 0 if it is inside
 static float distance_to_range(float width, float lo, float hi)
 {
-    if (width < lo)
+    if (width < hi && width > lo)
     {
-        return lo - width;
+        return 1;
     }
-    if (width > hi)
-    {
-        return width - hi;
-    }
-    return 0.0;
+    return 0;
 }
 
 // Picks the size whose width (or range) the measurement is closest to. If it
 // is still more than SIZE_TOLERANCE_CM away from all of them, it is UNKNOWN.
 ObjectClass_t classify_object(float width)
 {
-    ObjectClass_t best = OBJECT_SURVIVOR;
-    float best_diff = distance_to_range(width, WIDTH_SURVIVOR_CM, WIDTH_SURVIVOR_CM);
-    float diff;
+    ObjectClass_t best = OBJECT_UNKNOWN;
 
-    diff = distance_to_range(width, WIDTH_MEDIUM_MIN_CM, WIDTH_MEDIUM_MAX_CM);
-    if (diff < best_diff)
+    if (distance_to_range(width, WIDTH_MEDIUM_MIN_CM, WIDTH_MEDIUM_MAX_CM))
     {
         best = OBJECT_MEDIUM;   // the medium object
-        best_diff = diff;
     }
 
-    diff = distance_to_range(width, WIDTH_LARGEST_CM, WIDTH_LARGEST_CM);
-    if (diff < best_diff)
+    if (distance_to_range(width, WIDTH_LARGEST_CM - 2, WIDTH_LARGEST_CM + 8))
     {
         best = OBJECT_LARGEST;
-        best_diff = diff;
     }
 
-    if (width <= 0.0 || best_diff > SIZE_TOLERANCE_CM)
+    if (distance_to_range(width, WIDTH_SURVIVOR_CM - 2, WIDTH_SURVIVOR_CM + 5))
     {
-        return OBJECT_UNKNOWN;
+        best = OBJECT_SURVIVOR;
     }
+
     return best;
 }
 
@@ -61,7 +52,8 @@ void classify_all_objects(Object_t objects[], int count)
     {
         if (objects[i].verified)
         {
-            objects[i].classification = classify_object(objects[i].linear_width);
+            objects[i].classification = classify_object(
+                    objects[i].linear_width);
         }
         else
         {
@@ -70,11 +62,14 @@ void classify_all_objects(Object_t objects[], int count)
     }
 }
 
-const char *object_class_name(ObjectClass_t c)
+const char* object_class_name(ObjectClass_t c)
 {
-    if (c == OBJECT_LARGEST)        return "LARGEST";
-    if (c == OBJECT_MEDIUM) return "MEDIUM";   // the 10-14.5 cm range
-    if (c == OBJECT_SURVIVOR)       return "SURVIVOR";
+    if (c == OBJECT_LARGEST)
+        return "LARGEST";
+    if (c == OBJECT_MEDIUM)
+        return "MEDIUM";   // the 10-14.5 cm range
+    if (c == OBJECT_SURVIVOR)
+        return "SURVIVOR";
     return "UNKNOWN";
 }
 
@@ -129,13 +124,14 @@ int find_survivor(Object_t objects[], int count)
 
     for (i = 0; i < count; i++)
     {
-        if (!objects[i].verified || objects[i].classification != OBJECT_SURVIVOR)
+        if (!objects[i].verified
+                || objects[i].classification != OBJECT_SURVIVOR)
         {
             continue;
         }
-        if (best < 0 ||
-            fabs(objects[i].linear_width - WIDTH_SURVIVOR_CM) <
-            fabs(objects[best].linear_width - WIDTH_SURVIVOR_CM))
+        if (best < 0
+                || fabs(objects[i].linear_width - WIDTH_SURVIVOR_CM)
+                        < fabs(objects[best].linear_width - WIDTH_SURVIVOR_CM))
         {
             best = i;
         }
@@ -189,7 +185,8 @@ int gap_is_passable(const Object_t *a, const Object_t *b)
     {
         return 0;
     }
-    return gap_between_objects(a, b) >= GAP_ROBOT_WIDTH_CM + 2.0 * GAP_SIDE_MARGIN_CM;
+    return gap_between_objects(a, b)
+            >= GAP_ROBOT_WIDTH_CM + 2.0 * GAP_SIDE_MARGIN_CM;
 }
 
 // ---------------------------------------------------------------- decisions
@@ -204,7 +201,8 @@ static void object_center_xy(const Object_t *o, float *x, float *y)
     *y = r * sin(o->center_angle * (PI / 180.0));
 }
 
-int path_is_clear(Object_t objs[], int n, float tx, float ty, int skip_a, int skip_b)
+int path_is_clear(Object_t objs[], int n, float tx, float ty, int skip_a,
+                  int skip_b)
 {
     float len = sqrt(tx * tx + ty * ty);
     float ox, oy, t, lateral, need;
@@ -232,7 +230,8 @@ int path_is_clear(Object_t objs[], int n, float tx, float ty, int skip_a, int sk
         }
 
         // Half the CyBot + the object's radius + margin
-        need = GAP_ROBOT_WIDTH_CM / 2.0 + objs[i].linear_width / 2.0 + GAP_SIDE_MARGIN_CM;
+        need = GAP_ROBOT_WIDTH_CM
+                / 2.0+ objs[i].linear_width / 2.0 + GAP_SIDE_MARGIN_CM;
         if (lateral < need)
         {
             return 0;
@@ -245,7 +244,8 @@ int path_is_clear(Object_t objs[], int n, float tx, float ty, int skip_a, int sk
 // judged by how close its direction is to goal_bearing (scan degrees, 90 =
 // straight ahead). Fills a/b with the two object indexes and mx/my with the
 // gap midpoint. Returns 1 if one was found.
-static int pick_gap(Object_t objs[], int n, float goal_bearing, int *a, int *b, float *mx, float *my)
+static int pick_gap(Object_t objs[], int n, float goal_bearing, int *a, int *b,
+                    float *mx, float *my)
 {
     float x1, y1, x2, y2, cx, cy, bearing, score;
     float best_score = 1000.0;
@@ -323,12 +323,12 @@ Decision_t make_decision(Object_t objs[], int n)
         {
             d.type = DECISION_GO_TO_SURVIVOR;
             d.turn_deg = objs[d.survivor].center_angle - 90.0;
-            d.distance_cm = objs[d.survivor].distance;   // stop at its near surface
+            d.distance_cm = objs[d.survivor].distance; // stop at its near surface
             return d;
         }
 
-        goal_bearing = objs[d.survivor].center_angle;   // want a gap toward the survivor
-        d.type = DECISION_BLOCKED;                      // unless a gap is found below
+        goal_bearing = objs[d.survivor].center_angle; // want a gap toward the survivor
+        d.type = DECISION_BLOCKED;                // unless a gap is found below
     }
 
     if (pick_gap(objs, n, goal_bearing, &a, &b, &mx, &my))
@@ -343,11 +343,15 @@ Decision_t make_decision(Object_t objs[], int n)
     return d;
 }
 
-const char *decision_name(DecisionType_t t)
+const char* decision_name(DecisionType_t t)
 {
-    if (t == DECISION_RESCAN)         return "RESCAN";
-    if (t == DECISION_GO_TO_SURVIVOR) return "TO_SURVIVOR";   // no spaces: sent to the Python shell
-    if (t == DECISION_GO_THROUGH_GAP) return "THRU_GAP";
-    if (t == DECISION_BLOCKED)        return "BLOCKED";
+    if (t == DECISION_RESCAN)
+        return "RESCAN";
+    if (t == DECISION_GO_TO_SURVIVOR)
+        return "TO_SURVIVOR";   // no spaces: sent to the Python shell
+    if (t == DECISION_GO_THROUGH_GAP)
+        return "THRU_GAP";
+    if (t == DECISION_BLOCKED)
+        return "BLOCKED";
     return "SEARCH";
 }

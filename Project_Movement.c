@@ -19,6 +19,8 @@
 #include "lcd.h"
 #include "button.h"
 #include "timer.h"
+#include "music.h"
+
 
 
 char message[50];
@@ -42,6 +44,8 @@ int main(void)
     //Initializes sensor_data struct to be used in movement functions
     oi_t *sensor_data = oi_alloc();
     oi_init(sensor_data);
+    load_songs();
+
     cyBOT_Scan_t scan_data;
     cyBOT_Scan_t *ptr = &scan_data;
     Object_t objects[MAX_OBJECTS];
@@ -72,7 +76,7 @@ int main(void)
 
             //If such key pressed was w, commands the bot to move forward 50 millimeters
             if(keyGiven == 'w'){
-                dummy = hazard_move_forward(sensor_data, 50);
+                dummy = hazard_move_forward(sensor_data, 100);
 
             //If such key pressed was s, commands the bot to move backward 50 millimeters
             } else if (keyGiven == 's'){
@@ -92,6 +96,9 @@ int main(void)
                 lcd_printf("Scanning...");
                 mission_scan(ptr, objects, object_pointer);
                 lcd_printf("Scan done\n%d objects", object_count);
+            }
+            else if(keyGiven == 'h'){
+                oi_play_song(1);
             }
 
     }

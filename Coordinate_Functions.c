@@ -45,7 +45,7 @@ coordinates calcObjCoordinates(object obj,coordinates sensor){
 
 void calcHitObject(HAZARD Flag, double distTraveled){
 
-    sprintf(message, "ANGLE IS %d\n\r", cyBOT.T);
+    sprintf(message, "ANGLE IS %.0f\n\r", cyBOT.T);
     sendMessage(message);
     memset(message, 0, sizeof(message)); //clears message to be reused
 
@@ -139,12 +139,12 @@ void calcHitObject(HAZARD Flag, double distTraveled){
     }
 
     if(collisionType != "NO COLLISION"){
-        sprintf(message, "OBJECT %s %.1f %.1f %d\n\r", collisionType, Pos.x, Pos.y, Pos.T);
+        sprintf(message, "OBJECT %s %.1f %.1f %.0f\n\r", collisionType, Pos.x, Pos.y, Pos.T);
         sendMessage(message);
         memset(message, 0, sizeof(message)); //clears message to be reused
     }
 
-    sprintf(message, "POS %.1f %.1f %d\n\r",cyBOT.x, cyBOT.y, cyBOT.T);
+    sprintf(message, "POS %.1f %.1f %.0f\n\r",cyBOT.x, cyBOT.y, cyBOT.T);
     sendMessage(message);
     memset(message, 0, sizeof(message)); //clears message to be reused
 

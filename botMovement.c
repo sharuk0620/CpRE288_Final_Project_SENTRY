@@ -72,7 +72,7 @@ void clockwise_turn(oi_t *sensor, int degrees){
 
     cyBOT.T = angleNormalize(cyBOT.T - degrees);
 
-    sprintf(message, "POS %.1f %.1f %d\n\r",cyBOT.x, cyBOT.y, cyBOT.T);
+    sprintf(message, "POS %.1f %.1f %.0f\n\r",cyBOT.x, cyBOT.y, cyBOT.T);
     sendMessage(message);
     memset(message, 0, sizeof(message)); //clears message to be reused
 
@@ -112,7 +112,7 @@ void counterclockwise_turn(oi_t *sensor, int degrees){
 
     cyBOT.T = angleNormalize(cyBOT.T + degrees);
 
-    sprintf(message, "POS %.1f %.1f %d\n\r",cyBOT.x, cyBOT.y, cyBOT.T);
+    sprintf(message, "POS %.1f %.1f %.0f\n\r",cyBOT.x, cyBOT.y, cyBOT.T);
     sendMessage(message);
     memset(message, 0, sizeof(message)); //clears message to be reused
 
@@ -130,7 +130,8 @@ void simple_move_backward(oi_t *sensor, double millimeters){
         //Updates the sensor, increments sum with the read sensor value, and sets wheels to 100 backwards until sum is = to millimeters, meaning it has went that distance
         oi_update(sensor);
         sum += sensor->distance;
-        oi_setWheels(-50, -50);
+        oi_setWheels(-68, -45);
+
     }
     //Stops wheels
     oi_setWheels(0, 0);
@@ -157,10 +158,15 @@ void hazard_move_backward(oi_t *sensor, double millimeters){
 
     distTraveled = -1 * millimeters;
 
+    //Works to try and counteract drift on the GUI side
+    float expectedOffset =  0;//-.002734;//5 degree offset per 160 mm travelled
+    cyBOT.T -= expectedOffset * distTraveled;
+
+
     cyBOT.x = (cyBOT.x - ((distTraveled/10) * cos(cyBOT.T * (PI_F/180))));
     cyBOT.y = (cyBOT.y - ((distTraveled/10) * sin(cyBOT.T * (PI_F/180))));
 
-    sprintf(message, "POS %.1f %.1f %d\n\r",cyBOT.x, cyBOT.y, cyBOT.T);
+    sprintf(message, "POS %.1f %.1f %.0f\n\r",cyBOT.x, cyBOT.y, cyBOT.T);
     sendMessage(message);
     memset(message, 0, sizeof(message)); //clears message to be reused
 }
@@ -324,6 +330,7 @@ double hazard_move_forward(oi_t *sensor, double millimeters){
                    hazard_move_backward(sensor, -1 * distTraveled);
                    break;
                }
+
                if(!(125 <= cliffValFrontRight && cliffValFrontRight <= 2500)){
                    hazard_move_backward(sensor, -1 * distTraveled);
                    break;
@@ -335,11 +342,16 @@ double hazard_move_forward(oi_t *sensor, double millimeters){
         //Updates the sensor, increments sum with the read sensor value, and sets wheels to 100 forwards until sum is = to millimeters, meaning it has went that distance
         oi_update(sensor);
         distTraveled += sensor->distance;
-        oi_setWheels(45, 45);
+        oi_setWheels(46, 45);
 
     }
     //Stops wheels
     oi_setWheels(0, 0);
+
+    //Works to try and counteract drift on the GUI side
+    float expectedOffset = 0;//-.002734;//5 degree offset per 160 mm travelled
+    cyBOT.T += expectedOffset * distTraveled;
+
 
     calcHitObject(Flag, distTraveled);
 

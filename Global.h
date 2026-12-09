@@ -34,7 +34,7 @@ typedef struct //Maybe use import variable declaration
 {
     double x;
     double y;
-    int T;
+    float T;
 } coordinates;
 
 extern coordinates cyBOT;
