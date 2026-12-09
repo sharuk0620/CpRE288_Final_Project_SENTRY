@@ -5,39 +5,17 @@
  *      Author: ssharuk
  */
 
+//Imports
 #include "open_interface.h"
 #include "botMovement.h"
 #include "Global.h"
 #include "Coordinate_Functions.h"
 
-
+//Char Array to store message to be sent to PYTHON GUI
 char message[50];
 
+//PI Constant to be used with coordinate system calculations
 #define PI_F 3.14159265358979323846f
-
-/*
-enum HAZARD{
-    //Bumpers
-    LEFTBUMPER,
-    RIGHTBUMPER,
-    BOTHBUMPER,
-
-    //Cliff sensors for holes
-    LEFTCLIFFHOLE,
-    RIGHTCLIFFHOLE,
-    FRONTLEFTCLIFFHOLE,
-    FRONTRIGHTCLIFFHOLE,
-
-    //Cliff sensors for field boundary
-    LEFTCLIFFBOUNDARY,
-    RIGHTCLIFFBOUNDARY,
-    LEFTFRONTCLIFFBOUNDARY,
-    RIGHTFRONTCLIFFBOUNDARY,
-
-    //If no hazard was detected
-    NOCOLLISION
-};
-*/
 
 //Turns the robot clockwise a specified number of degrees
 void clockwise_turn(oi_t *sensor, int degrees){
@@ -52,28 +30,23 @@ void clockwise_turn(oi_t *sensor, int degrees){
         oi_update(sensor);
         curAngle += sensor->angle;
 
+        //Sets the right wheel to -75 and the left wheel to +75 to turn the robot right until curAngle = degrees
         oi_setWheels(-75, 75);
-
-        /*
-        //If the CyBot has turned more than 80% of the degrees specified, slows down the wheels to avoid overshoot, else keeps it a constant 75.
-        if(curAngle < (0.80 * degrees)){
-            oi_setWheels(75, -75);
-        } else {
-            oi_setWheels(20, -20);
-        }
-        */
-
     }
-
 
 
     //Stops the wheels
     oi_setWheels(0, 0);
 
+    //Normalizes the angle, ensuring all angles are positive instead of negative
     cyBOT.T = angleNormalize(cyBOT.T - degrees);
 
+    //Copies Position message into message buffer, which includes x and y position of bot, as well as angle facing
     sprintf(message, "POS %.1f %.1f %.0f\n\r",cyBOT.x, cyBOT.y, cyBOT.T);
+
+    //Sends message to Python GUI
     sendMessage(message);
+
     memset(message, 0, sizeof(message)); //clears message to be reused
 
 }
@@ -92,28 +65,23 @@ void counterclockwise_turn(oi_t *sensor, int degrees){
         oi_update(sensor);
         curAngle += sensor->angle;
 
+        //Sets the right wheel to +75 and the left wheel to -75 to turn the robot left until curAngle = degrees
         oi_setWheels(75, -75);
 
-        /*
-        //If the CyBot has turned more than 80% of the degrees specified, slows down the wheels to avoid overshoot, else keeps it a constant 75.
-        if(curAngle < (0.80 * degrees)){
-            oi_setWheels(75, -75);
-        } else {
-            oi_setWheels(20, -20);
-        }
-        */
-
     }
-
-
 
     //Stops the wheels
     oi_setWheels(0, 0);
 
+    //Normalizes the angle, ensuring all angles are positive instead of negative
     cyBOT.T = angleNormalize(cyBOT.T + degrees);
 
+    //Copies Position message into message buffer, which includes x and y position of bot, as well as angle facing
     sprintf(message, "POS %.1f %.1f %.0f\n\r",cyBOT.x, cyBOT.y, cyBOT.T);
+
+    //Sends message to Python GUI
     sendMessage(message);
+
     memset(message, 0, sizeof(message)); //clears message to be reused
 
 }
@@ -130,19 +98,22 @@ void simple_move_backward(oi_t *sensor, double millimeters){
         //Updates the sensor, increments sum with the read sensor value, and sets wheels to 100 backwards until sum is = to millimeters, meaning it has went that distance
         oi_update(sensor);
         sum += sensor->distance;
-        oi_setWheels(-68, -45);
+
+        //Sets both wheels to -45 until the amount of millimeters to move backward has been met
+        oi_setWheels(-45, -45);
 
     }
     //Stops wheels
     oi_setWheels(0, 0);
 }
 
-//Moves the robot backwards a certain millimeter amount
+//Moves the robot backwards a certain millimeter amount, and updates the bot's current coordinates accordingly
 void hazard_move_backward(oi_t *sensor, double millimeters){
 
     //Sum defines the distance covered by the robot
     double sum = 0;
 
+    //Stores the negative version of the millimeters defined to be moved
     double distTraveled = 0;
 
     //As the sum is greater than the millimeters specified (millimeters should be a negative number)
@@ -156,18 +127,26 @@ void hazard_move_backward(oi_t *sensor, double millimeters){
     //Stops wheels
     oi_setWheels(0, 0);
 
+    //Assigns distTraveled to the negative of millimeters to be able to utilized in coordinate calculations
     distTraveled = -1 * millimeters;
 
     //Works to try and counteract drift on the GUI side
     float expectedOffset =  0;//-.002734;//5 degree offset per 160 mm travelled
+
+    //Adds the new calculated angle with the offset to the bot's current angle facing
     cyBOT.T -= expectedOffset * distTraveled;
 
 
+    //Calculates the x and y components of the backward movement and decrements it from the current bot's position
     cyBOT.x = (cyBOT.x - ((distTraveled/10) * cos(cyBOT.T * (PI_F/180))));
     cyBOT.y = (cyBOT.y - ((distTraveled/10) * sin(cyBOT.T * (PI_F/180))));
 
+    //Copies Position message into message buffer, which includes x and y position of bot, as well as angle facing
     sprintf(message, "POS %.1f %.1f %.0f\n\r",cyBOT.x, cyBOT.y, cyBOT.T);
+
+    //Sends message to Python GUI
     sendMessage(message);
+
     memset(message, 0, sizeof(message)); //clears message to be reused
 }
 
@@ -206,69 +185,53 @@ double hazard_move_forward(oi_t *sensor, double millimeters){
 
         //If either the left or right bumper sensors are hit, then return out of the function by giving the specified distance - how much was actually travelled
                if(sensor->bumpLeft || sensor->bumpRight){
-                   //If the left bumper has been hit
 
+                   //If Both bumpers were hit, move back the distance that was traveled prior to collision, and set Flag to BOTHBUMPER
                    if(sensor->bumpLeft && sensor->bumpRight){
                        simple_move_backward(sensor, -1 * distTraveled);
                        Flag = BOTHBUMPER;
                        break;
                    }
 
+                   //If left bumpers was hit, move back the distance that was traveled prior to collision, and set Flag to LEFTBUMPER
                    if (sensor->bumpLeft){
-
-
-                       //Moves the robot back 15 cm
                        simple_move_backward(sensor, -1 * distTraveled);
                        Flag = LEFTBUMPER;
                        break;
 
-                   //If the right bumper was hit
+                   //If right bumper was hit, move back the distance that was traveled prior to collision, and set Flag to RIGHTBUMPER
                    } else if(sensor->bumpRight){
-
-                       //Moves the robot back 15 cm
                        simple_move_backward(sensor, -1 * distTraveled);
                        Flag = RIGHTBUMPER;
                        break;
-
                    }
                }
 
 
-               //LEFT CLIFF HOLE
+               //If the Left IR Cliff Sensor detects a hole, move back the distance that was traveled prior to collision, and set Flag to LEFTCLIFFHOLE
                if(125 >= cliffValLeft){
                    simple_move_backward(sensor, -1 * distTraveled);
-
-                   //CALCULATE STUFF HERE
                    Flag = LEFTCLIFFHOLE;
                    break;
 
-               //LEFT CLIFF BOUNDARY
+               //If the Left IR Cliff Sensor detects a boundary, move back the distance that was traveled prior to collision, and set Flag to LEFTCLIFFBOUNDARY
                } else if (cliffValLeft >= 2600){
                    simple_move_backward(sensor, -1 * distTraveled);
-
-                   //CALCULATE STUFF HERE
                    Flag = LEFTCLIFFBOUNDARY;
-
                    break;
 
                }
 
-               //FRONT LEFT CLIFF HOLE
+               //If the Front Left IR Cliff Sensor detects a hole, move back the distance that was traveled prior to collision, and set Flag to FRONTLEFTCLIFFHOLE
                if(125 >= cliffValFrontLeft){
                    simple_move_backward(sensor, -1 * distTraveled);
-
-                   //CALCULATE STUFF HERE
                    Flag = FRONTLEFTCLIFFHOLE;
-
                    break;
 
-               //FRONT LEFT CLIFF BOUNDARY
+               //If the Front Left IR Cliff Sensor detects a boundary, move back the distance that was traveled prior to collision, and set Flag to FRONTLEFTCLIFFBOUNDARY
                } else if (cliffValFrontLeft >= 2600){
                    simple_move_backward(sensor, -1 * distTraveled);
-
-                   //CALCULATE STUFF HERE
                    Flag = FRONTLEFTCLIFFBOUNDARY;
-
                    break;
 
                }
@@ -312,31 +275,6 @@ double hazard_move_forward(oi_t *sensor, double millimeters){
 
                    break;
                }
-
-
-
-
-               /*
-               //Cliff Sensor Detection
-               if(!(125 <= cliffValLeft && cliffValLeft <= 2500)){
-                   hazard_move_backward(sensor, -1 * distTraveled);
-                   break;
-               }
-               if(!(125 <= cliffValFrontLeft && cliffValFrontLeft <= 2500)){
-                   hazard_move_backward(sensor, -1 * distTraveled);
-                   break;
-               }
-               if(!(125 <= cliffValRight && cliffValRight <= 2500)){
-                   hazard_move_backward(sensor, -1 * distTraveled);
-                   break;
-               }
-
-               if(!(125 <= cliffValFrontRight && cliffValFrontRight <= 2500)){
-                   hazard_move_backward(sensor, -1 * distTraveled);
-                   break;
-               }
-               */
-
 
 
         //Updates the sensor, increments sum with the read sensor value, and sets wheels to 100 forwards until sum is = to millimeters, meaning it has went that distance

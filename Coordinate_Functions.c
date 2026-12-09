@@ -103,15 +103,6 @@ void calcHitObject(HAZARD Flag, double distTraveled){
             break;
     }
 
-    if(Pos.x <= 0.0){
-        Pos.x = 0.0;
-    }
-    if(Pos.y <= 0.0){
-        Pos.y = 0.0;
-    }
-
-
-
     //Printing object and coordinates section
     char *collisionType = NULL;
 
@@ -148,29 +139,8 @@ void calcHitObject(HAZARD Flag, double distTraveled){
     sendMessage(message);
     memset(message, 0, sizeof(message)); //clears message to be reused
 
-
-        //Update the coordinates of the CyBOT; check Hayden's format for updating coordinates
-    //sendMessage("A ");
-    //return Pos;
 }
 
-/*
-void CyBOTCoordUpdate(coordinates cyBOT, enum Hazard Flag, double distTraveled){
-
-    coordinates Pos;
-        Pos.x = cyBOT.x + distTraveled * cos(cyBOT.T * 180/PI_F)/10;
-        Pos.y = cyBOT.y + distTraveled * sin(cyBOT.T * 180/PI_F)/10;
-        Pos.T = cyBOT.T;
-    if(Flag != NOCOLLISION){
-        coordinates dummy = calcHitObject(Flag, distTraveled);
-    }
-    else{
-        cyBOT = Pos;
-        sendMessage("No collision occured\n");
-    }
-
-}
-*/
 
 void sendMessage(char messageSent[])
 {
