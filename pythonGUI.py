@@ -153,7 +153,7 @@ def buttonContinue():
     # only does something in auto
     if mode != "AUTO":
         return
-    message_label.config(text="CONTINUING")
+    message_label.config(text="RICKING")
     command_queue.put(CMD_CONTINUE)
 
 
@@ -213,7 +213,7 @@ btn_toggle = tk.Button(left, text="TOGGLE", command=toggleMode, **accessory_styl
 btn_toggle.grid(row=2, column=0)
 btn_backward = tk.Button(left, text="BACKWARD", command=buttonBackward, **btn_style)
 btn_backward.grid(row=2, column=1)
-btn_continue = tk.Button(left, text="CONTINUE", command=buttonContinue, **accessory_style)
+btn_continue = tk.Button(left, text="SOUND", command=buttonContinue, **accessory_style)
 btn_continue.grid(row=2, column=2)
 
 manual_buttons = [btn_turn_left_90, btn_forward, btn_turn_right_90,
