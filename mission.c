@@ -29,6 +29,7 @@
 
 
 // "OBJECT <class> x y T"
+//Also the function that sends the objects to the python GUI when this function is called.
 static void send_object(const Object_t *s, coordinates sensor)
 {
     object o;
@@ -43,6 +44,8 @@ static void send_object(const Object_t *s, coordinates sensor)
             o.Pos.x, o.Pos.y, cyBOT.T);
     sendMessage(msg);
 }
+
+//Commented out because of the no need to send a plan of any kind since this became a manual only project. 
 
 // "PLAN <type> x y T": the target point for a move, or the current position
 /*static void send_plan(const Decision_t *d)
