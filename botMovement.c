@@ -237,42 +237,30 @@ double hazard_move_forward(oi_t *sensor, double millimeters){
                }
 
 
-               //RIGHT CLIFF HOLE
+               //If the Right IR Cliff Sensor detects a hole, move back the distance that was traveled prior to collision, and set Flag to RIGHTCLIFFHOLE
                if(125 >= cliffValRight){
                    simple_move_backward(sensor, -1 * distTraveled);
-
-                   //CALCULATE STUFF HERE
                    Flag = RIGHTCLIFFHOLE;
-
                    break;
 
-               //RIGHT CLIFF BOUNDARY
+               //If the Right IR Cliff Sensor detects a boundary, move back the distance that was traveled prior to collision, and set Flag to RIGHTCLIFFBOUNDARY
                } else if (cliffValRight >= 2600){
                    simple_move_backward(sensor, -1 * distTraveled);
-
-                   //CALCULATE STUFF HERE
                    Flag = RIGHTCLIFFBOUNDARY;
-
                    break;
 
                }
 
-               //FRONT RIGHT CLIFF HOLE
+               //If the Front Right IR Cliff Sensor detects a hole, move back the distance that was traveled prior to collision, and set Flag to FRONTRIGHTCLIFFHOLE
                if(125 >= cliffValFrontRight){
                    simple_move_backward(sensor, -1 * distTraveled);
-
-                   //CALCULATE STUFF HERE
                    Flag = FRONTRIGHTCLIFFHOLE;
-
                    break;
 
-               //FRONT RIGHT CLIFF BOUNDARY
+               //If the Front Right IR Cliff Sensor detects a boundary, move back the distance that was traveled prior to collision, and set Flag to FRONTRIGHTCLIFFBOUNDARY
                } else if (cliffValFrontRight >= 2600){
                    simple_move_backward(sensor, -1 * distTraveled);
-
-                   //CALCULATE STUFF HERE
                    Flag = FRONTRIGHTCLIFFBOUNDARY;
-
                    break;
                }
 
@@ -290,13 +278,15 @@ double hazard_move_forward(oi_t *sensor, double millimeters){
     float expectedOffset = 0;//-.002734;//5 degree offset per 160 mm travelled
     cyBOT.T += expectedOffset * distTraveled;
 
-
+    //Calculates the position of the hazard, if one was applicable, using what type of object was hit and the distance the bot traveled before collision happened
     calcHitObject(Flag, distTraveled);
 
+    //Returns the distance traveled
     return distTraveled;
 
 }
 
+//Normalizes an inputted angle if it is negative, meaning it returns the positive equivalent of the negative angle
 int angleNormalize(int angle){
     return (((angle % 360) + 360) % 360);
 }
