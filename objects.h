@@ -47,20 +47,8 @@ void classify_all_objects(Object_t objects[], int count);
 // "LARGEST", "MEDIUM", "SURVIVOR", "UNKNOWN" (for the LCD or other code)
 const char *object_class_name(ObjectClass_t c);
 
-// ---- per-object bookkeeping ----
-// Gives objects[0..count-1] the ids 0..count-1
-void assign_object_ids(Object_t objects[], int count);
 
-// 1 if the object touches the 0 or 180 edge of the scan
-int object_touches_edge(const Object_t *o);
-
-// Sets needs_rescan / verified from start/end, then classifies. Call it again
-// whenever an object's start, end or linear_width is replaced with new numbers.
-void update_object_status(Object_t *o);
-
-// assign_object_ids + update_object_status for every object. Call once after
-// find_all_objects().
-void update_all_objects(Object_t objects[], int count);
+//Similar to the .c file these went unused in the final project demo.
 
 // ---- survivor ----
 // Index of the verified object classified as OBJECT_SURVIVOR (the one closest
