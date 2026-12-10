@@ -44,6 +44,7 @@ ObjectClass_t classify_object(float width)
     return best;
 }
 
+//determines whether or not every object  has been scanned and keep a running count to provide how many objects have already been scanned.
 void classify_all_objects(Object_t objects[], int count)
 {
     int i;
@@ -62,6 +63,7 @@ void classify_all_objects(Object_t objects[], int count)
     }
 }
 
+//Object class names for each object that needs to be classified and sent to the python GUI for plotting. 
 const char* object_class_name(ObjectClass_t c)
 {
     if (c == OBJECT_LARGEST)
@@ -73,49 +75,9 @@ const char* object_class_name(ObjectClass_t c)
     return "UNKNOWN";
 }
 
-// ---------------------------------------------------------------- bookkeeping
 
-void assign_object_ids(Object_t objects[], int count)
-{
-    int i;
-
-    for (i = 0; i < count; i++)
-    {
-        objects[i].id = i;
-    }
-}
-
-int object_touches_edge(const Object_t *o)
-{
-    return (o->start <= EDGE_MARGIN_DEG || o->end >= 180 - EDGE_MARGIN_DEG);
-}
-
-void update_object_status(Object_t *o)
-{
-    o->needs_rescan = object_touches_edge(o);
-    o->verified = !o->needs_rescan;
-
-    if (o->verified)
-    {
-        o->classification = classify_object(o->linear_width);
-    }
-    else
-    {
-        o->classification = OBJECT_UNKNOWN;
-    }
-}
-
-void update_all_objects(Object_t objects[], int count)
-{
-    int i;
-
-    assign_object_ids(objects, count);
-    for (i = 0; i < count; i++)
-    {
-        update_object_status(&objects[i]);
-    }
-}
-
+//ALOT IF NOT ALL OF BELOW CODE WAS UNUSED (Due to the fact that we decided not use an autonomous system for this project 
+//and therefore did not need to make decisions based on specific circumstances as we were making those decisions through out manual actions.
 // ---------------------------------------------------------------- survivor
 
 int find_survivor(Object_t objects[], int count)
